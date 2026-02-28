@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="日報ツール">
+<meta name="theme-color" content="#2E86AB">
+<link rel="manifest" href="manifest.json">
+<title>日報ツール｜中国語窓口</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Hiragino Sans", "Meiryo", "微软雅黑", sans-serif;
+    background: #F0F4F8;
+    color: #333;
+    padding-bottom: 100px;
+  }
+
+  /* ── ヘッダー ── */
+  header {
+    background: #2E86AB;
+    color: white;
+    padding: 14px 16px;
+    font-size: 16px;
+    font-weight: bold;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  header span { font-size: 12px; font-weight: normal; opacity: 0.85; margin-left: 8px; }
+
+  /* ── セクション ── */
+  .section {
+    margin: 10px 12px 0;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .section-header {
+    padding: 8px 14px;
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  .section-body {
+    background: white;
+    padding: 12px 14px;
+  }
+  .blue   { background: #2E86AB; }
+  .purple { background: #8E44AD; }
+  .orange { background: #E67E22; }
+  .gray   { background: #555555; }
+  .green  { background: #27AE60; }
+  .teal   { background: #16A085; }
+
+  /* ── 入力グリッド ── */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .input-item { display: flex; flex-direction: column; gap: 4px; }
+  .input-item.full { grid-column: 1 / -1; }
+
+  label.field-label {
+    font-size: 11px;
+    color: #666;
+    font-weight: bold;
+  }
+  input[type="text"], input[type="number"], textarea {
+    border: 1.5px solid #DDD;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 15px;
+    font-family: inherit;
+    background: #FFFDE7;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: #2E86AB;
+    background: #fff;
+  }
+  .unit-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .unit-row input { flex: 1; }
+  .unit { font-size: 13px; color: #888; white-space: nowrap; }
+
+  /* ── チェックボックス行 ── */
+  .task-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #F0F0F0;
+  }
+  .task-row:last-child { border-bottom: none; }
+
+  .task-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    margin-top: 2px;
+    accent-color: #8E44AD;
+    cursor: pointer;
+  }
+  .task-label {
+    font-size: 14px;
+    flex: 1;
+    line-height: 1.4;
+  }
+  .task-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .task-sub label { font-size: 12px; color: #666; }
+  .task-sub input[type="text"],
+  .task-sub input[type="number"] {
+    width: 64px;
+    padding: 5px 8px;
+    font-size: 13px;
+    background: #F3F0FF;
+    border-color: #C9A0F0;
+  }
+
+  /* ── 申込詳細 textarea ── */
+  textarea.detail-input {
+    min-height: 100px;
+    resize: vertical;
+    font-size: 14px;
+    background: #F0FFF4;
+    border-color: #A8D5B5;
+    line-height: 1.6;
+  }
+
+  /* ── ボタン ── */
+  .btn-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    padding: 10px 12px;
+    display: flex;
+    gap: 8px;
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.12);
+    z-index: 100;
+  }
+  .btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    color: white;
+  }
+  .btn-generate { background: #2E86AB; }
+  .btn-copy     { background: #27AE60; }
+  .btn-reset    { background: #E67E22; flex: 0 0 52px; font-size: 12px; }
+  .btn:active   { opacity: 0.8; transform: scale(0.97); }
+
+  /* ── プレビュー ── */
+  .preview-box {
+    background: #FAFAFA;
+    border: 1.5px solid #DDD;
+    border-radius: 6px;
+    padding: 12px;
+    font-family: "Courier New", "MS Gothic", monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    min-height: 80px;
+    color: #222;
+  }
+
+  /* ── トースト通知 ── */
+  #toast {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(0,0,0,0.75);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 日付エリア */
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .date-row input { max-width: 100px; font-size: 18px; text-align: center; }
+  .date-hint { font-size: 11px; color: #999; }
+</style>
+</head>
+<body>
+
+<header>📋 日報ツール <span>中国語窓口</span></header>
+<div id="toast"></div>
+
+<!-- ── 基本情報 ── -->
+<div class="section">
+  <div class="section-header gray">基本情報</div>
+  <div class="section-body">
+    <div class="date-row">
+      <div style="flex:1">
+        <label class="field-label">日付</label>
+        <input type="text" id="date" placeholder="例: 2/27" inputmode="numeric">
+      </div>
+      <div class="date-hint">手動で入力<br>例: 2/27</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ① 数字入力 ── -->
+<div class="section">
+  <div class="section-header blue">① 数字入力</div>
+  <div class="section-body">
+    <div class="input-grid">
+      <div class="input-item">
+        <label class="field-label">本日問い合わせ</label>
+        <div class="unit-row">
+          <input type="number" id="inquiry" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+      <div class="input-item">
+        <label class="field-label">本日申込成約</label>
+        <div class="unit-row">
+          <input type="number" id="contract" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+      <div class="input-item">
+        <label class="field-label">当月目標件数</label>
+        <div class="unit-row">
+          <input type="number" id="monthly_target" value="65" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+      <div class="input-item full">
+        <label class="field-label">当月申込成約</label>
+        <div class="unit-row">
+          <input type="number" id="monthly_cont" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+          <span style="margin-left:12px; color:#666; font-size:13px;">（その他:</span>
+          <input type="number" id="other" value="0" min="0" inputmode="numeric" style="width:56px;">
+          <span style="color:#666; font-size:13px;">  SDS:</span>
+          <input type="number" id="sds" value="0" min="0" inputmode="numeric" style="width:56px;">
+          <span style="color:#666; font-size:13px;">）</span>
+        </div>
+      </div>
+      <div class="input-item">
+        <label class="field-label">個人成約</label>
+        <div class="unit-row">
+          <input type="number" id="personal" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+      <div class="input-item">
+        <label class="field-label">当月キャンセル</label>
+        <div class="unit-row">
+          <input type="number" id="cancel" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ② 業務内容 ── -->
+<div class="section">
+  <div class="section-header purple">② 業務内容（タップで選択）</div>
+  <div class="section-body">
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_gasshuku">
+      <div style="flex:1">
+        <label class="task-label" for="cb_gasshuku">合宿対応（WeChat）</label>
+      </div>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_denwa">
+      <div style="flex:1">
+        <label class="task-label" for="cb_denwa">受電</label>
+        <div class="task-sub">
+          <label>代表:</label>
+          <input type="text" id="denwa_daihyo" value="-" style="width:56px">
+          <label>中国語:</label>
+          <input type="number" id="denwa_chinese" value="0" min="0" inputmode="numeric" style="width:56px">
+        </div>
+      </div>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_wcheck">
+      <div style="flex:1">
+        <label class="task-label" for="cb_wcheck">外免翻訳文Wチェック</label>
+        <div class="task-sub">
+          <label>件数:</label>
+          <input type="number" id="wcheck_count" value="1" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_sakusei">
+      <div style="flex:1">
+        <label class="task-label" for="cb_sakusei">外免翻訳文作成</label>
+        <div class="task-sub">
+          <label>件数:</label>
+          <input type="number" id="sakusei_count" value="1" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_drivey">
+      <label class="task-label" for="cb_drivey">Drivey切替管理</label>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_annaijo">
+      <label class="task-label" for="cb_annaijo">お客様最終案内</label>
+    </div>
+
+    <div class="task-row">
+      <input type="checkbox" id="cb_listing">
+      <label class="task-label" for="cb_listing">合宿リスティング集計</label>
+    </div>
+
+    <!-- カスタム -->
+    <div style="margin-top:10px; border-top:1px dashed #DDD; padding-top:10px;">
+      <label class="field-label">カスタム項目（自由入力）</label>
+      <div id="custom_list"></div>
+      <button onclick="addCustom()" style="margin-top:8px; padding:6px 14px; border:1.5px dashed #AAA; border-radius:6px; background:white; font-size:13px; color:#555; cursor:pointer;">＋ 項目追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ③ Dialpad ── -->
+<div class="section">
+  <div class="section-header orange">③ Dialpad（中国語窓口）</div>
+  <div class="section-body">
+    <div class="input-grid">
+      <div class="input-item">
+        <label class="field-label">着信数</label>
+        <div class="unit-row">
+          <input type="number" id="incoming" value="0" min="0" inputmode="numeric">
+          <span class="unit">件</span>
+        </div>
+      </div>
+      <div class="input-item">
+        <label class="field-label">応答率</label>
+        <div class="unit-row">
+          <input type="number" id="answer_rate" value="100" min="0" max="100" inputmode="numeric">
+          <span class="unit">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 申込詳細 ── -->
+<div class="section">
+  <div class="section-header teal">申込詳細</div>
+  <div class="section-body">
+    <label class="field-label" style="display:block; margin-bottom:6px;">内容を自由に入力してください</label>
+    <textarea id="detail" class="detail-input" placeholder="例）&#10;・田中様 / 普通MT / 2月合宿&#10;・鈴木様 / 準中型AT / 3月通学"></textarea>
+  </div>
+</div>
+
+<!-- ── 本日工作感想 ── -->
+<div class="section">
+  <div class="section-header green">本日工作感想</div>
+  <div class="section-body">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <div style="flex:1;">
+        <label class="field-label" style="display:block; margin-bottom:6px;">日本語 / 日文</label>
+      </div>
+      <button onclick="translateImpression()" style="padding:8px 14px; background:#27AE60; color:white; border:none; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer; align-self:flex-end;">🌐 翻訳</button>
+    </div>
+    <textarea id="impression" class="detail-input" placeholder="例）本日は新規顧客3件対応し、1件の成約を獲得できました。チーム全体で目標達成に向けて頑張ります。" style="background:#E8F8F5;border-color:#A3E4D7; margin-bottom:10px;"></textarea>
+
+    <label class="field-label" style="display:block; margin-bottom:6px;">中国語入力（翻訳前）</label>
+    <textarea id="impression_cn" class="detail-input" placeholder="例）今天对应了3名新客户，获得了1项成约。全队团结一致，为目标的实现而努力。" style="background:#FFF8E1;border-color:#FFD54F;"></textarea>
+  </div>
+</div>
+
+<!-- ── プレビュー ── -->
+<div class="section" style="margin-bottom:12px;">
+  <div class="section-header gray">プレビュー</div>
+  <div class="section-body">
+    <div class="preview-box" id="preview">← 「生成する」を押すと、ここに日報が表示されます</div>
+  </div>
+</div>
+
+<!-- ── 固定ボタンバー ── -->
+<div class="btn-bar">
+  <button class="btn btn-generate" onclick="generate()">⚡ 生成する</button>
+  <button class="btn btn-copy"     onclick="copyReport()">📋 コピー</button>
+  <button class="btn btn-reset"    onclick="resetAll()">🔄</button>
+</div>
+
+<script>
+window.onload = function() {
+  const t = new Date();
+  document.getElementById('date').value = (t.getMonth()+1) + '/' + t.getDate();
+};
+
+let customCount = 0;
+function addCustom() {
+  customCount++;
+  const id = 'custom_' + customCount;
+  const div = document.createElement('div');
+  div.id = 'row_' + id;
+  div.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;';
+  div.innerHTML = `
+    <input type="checkbox" id="${id}" checked style="width:20px;height:20px;min-width:20px;accent-color:#8E44AD;">
+    <input type="text" id="txt_${id}" placeholder="項目を入力..." style="flex:1;font-size:14px;background:#F3F0FF;border-color:#C9A0F0;">
+    <button onclick="document.getElementById('row_${id}').remove()"
+      style="padding:6px 10px;border:none;border-radius:6px;background:#EEE;color:#666;font-size:16px;cursor:pointer;">✕</button>
+  `;
+  document.getElementById('custom_list').appendChild(div);
+}
+
+function generate() {
+  const v = id => document.getElementById(id).value.trim();
+  const checked = id => document.getElementById(id).checked;
+  const date = v('date');
+  const NL = '\n';
+
+  let biz = [];
+  if (checked('cb_gasshuku')) biz.push('・合宿対応（WeChat）');
+  if (checked('cb_denwa')) {
+    const dh = v('denwa_daihyo');
+    const ch = parseInt(v('denwa_chinese')) || 0;
+    const dhNum = isNaN(parseInt(dh)) ? 0 : parseInt(dh);
+    const tot = (dh === '-' ? 0 : dhNum) + ch;
+    biz.push(`・ー受電${tot}件（代表：${dh}、中国語：${ch}）`);
+  }
+  if (checked('cb_wcheck'))  biz.push(`・外免翻訳文Wチェック${v('wcheck_count')}件`);
+  if (checked('cb_sakusei')) biz.push(`・外免翻訳文作成${v('sakusei_count')}件`);
+  if (checked('cb_drivey'))  biz.push('・Drivey切替管理');
+  if (checked('cb_annaijo')) biz.push('・お客様最終案内');
+  if (checked('cb_listing')) biz.push('・合宿リスティング集計');
+
+  document.querySelectorAll('[id^="custom_"]').forEach(cb => {
+    if (cb.type === 'checkbox' && cb.checked) {
+      const txt = document.getElementById('txt_' + cb.id)?.value.trim();
+      if (txt) biz.push('・' + txt);
+    }
+  });
+
+  const bizText = biz.length ? biz.join(NL) : '・（未選択）';
+  const detail = document.getElementById('detail').value.trim();
+  const detailSection = detail
+    ? NL + '【申込詳細】' + NL + detail + NL + '--------------------------'
+    : '';
+
+  const impression = document.getElementById('impression').value.trim();
+  const impressionSection = impression ? NL + impression : '';
+
+  const report = [
+    `${date}　業務内容（中国語窓口）`,
+    '---------------------------',
+    `本日問い合わせ　  ：${v('inquiry')}件`,
+    `本日申込成約　　  ：${v('contract')}件`,
+    `当月目標件数　　  ：${v('monthly_target')}件`,
+    `当月申込成約　　  ：${v('monthly_cont')}件 （その他：${v('other')}   SDS：${v('sds')}）`,
+    `個人成約　　  ：${v('personal')}件`,
+    `当月キャンセル件数:${v('cancel')}件`,
+    '--------------------------',
+    '【業務内容】',
+    bizText,
+    '--------------------------',
+    '★Dialpad (中国語窓口）',
+    `着信数：${v('incoming')}　　応答率：${v('answer_rate')}%`,
+    '--------------------------' + detailSection + impressionSection,
+  ].join(NL);
+
+  document.getElementById('preview').textContent = report;
+  window._report = report;
+}
+
+function copyReport() {
+  if (!window._report) { generate(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(window._report).then(() => toast('コピーしました！'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = window._report;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('コピーしました！');
+  }
+}
+
+function resetAll() {
+  if (!confirm('リセットしますか？')) return;
+  const t = new Date();
+  document.getElementById('date').value = (t.getMonth()+1) + '/' + t.getDate();
+  ['inquiry','contract','monthly_cont','other','sds','personal','cancel','incoming'].forEach(id => {
+    document.getElementById(id).value = 0;
+  });
+  document.getElementById('monthly_target').value = 65;
+  document.getElementById('answer_rate').value = 100;
+  document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+  document.getElementById('denwa_daihyo').value = '-';
+  document.getElementById('denwa_chinese').value = 0;
+  document.getElementById('wcheck_count').value = 1;
+  document.getElementById('sakusei_count').value = 1;
+  document.getElementById('detail').value = '';
+  document.getElementById('impression').value = '';
+  document.getElementById('impression_cn').value = '';
+  document.getElementById('custom_list').innerHTML = '';
+  document.getElementById('preview').textContent = '← 「生成する」を押すと、ここに日報が表示されます';
+  window._report = '';
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+async function translateImpression() {
+  const cnText = document.getElementById('impression_cn').value.trim();
+  if (!cnText) {
+    toast('中国語テキストを入力してください');
+    return;
+  }
+
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '翻訳中...';
+
+  try {
+    const response = await fetch('/.netlify/functions/translate', {
+      method: 'POST',
+      body: JSON.stringify({ text: cnText })
+    });
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    document.getElementById('impression').value = data.translatedText;
+    toast('翻訳完了！');
+  } catch (err) {
+    console.error('Translation error:', err);
+    toast('翻訳エラーが発生しました');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🌐 翻訳';
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
